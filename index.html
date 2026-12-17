@@ -91,6 +91,19 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 .mobile-read b{color:var(--ink);font-variant-numeric:tabular-nums}
 .ov{position:fixed;inset:0;background:rgba(3,7,17,.86);display:grid;place-items:center;padding:16px;z-index:10;backdrop-filter:blur(6px)}
 .ov[hidden]{display:none}
+.risBox{max-width:620px;max-height:86vh}
+.risLista{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:80px;max-height:60vh;padding-right:4px}
+.risVoce{border:1px solid var(--line);background:rgba(32,217,255,.04);padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+.risVoce b{font-size:.86rem;color:var(--ink);font-weight:600}
+.risVoce small{color:var(--muted);font-size:.68rem;letter-spacing:.06em}
+.risVoce .det{color:var(--muted);font-size:.74rem}
+.risVoce .lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.risVoce .lk a{font:600 .66rem var(--display);letter-spacing:.12em;color:var(--cyan);border:1px solid var(--cyan);padding:4px 8px;text-decoration:none}
+.risVoce.nuova{border-color:var(--yellow)}
+.risFiltri{display:flex;flex-wrap:wrap;gap:6px}
+.risFiltri .chip{padding:4px 11px!important;font-size:.6rem!important;min-height:0!important;opacity:.5;box-shadow:none!important}
+.risFiltri .chip[aria-pressed="true"]{opacity:1}
+.risVuoto{color:var(--muted);font-size:.8rem}
 .box{width:100%;max-width:440px;background:#081427;border:1px solid var(--cyan);padding:22px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(32,217,255,.18);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .box h2{margin:0 0 4px;font:700 1.2rem var(--display);letter-spacing:.3em;color:var(--cyan)}
 .box p{margin:0;font-size:.78rem;color:var(--muted)}
@@ -392,7 +405,7 @@ body::before,body::after{display:none!important}
     </div>
     <div class="right">
       <div class="clock"><b id="ora">--:--:--</b><span id="data">---</span></div>
-      <div class="topbtns"><button class="chip sal" id="salBtn" type="button" aria-label="Salute di ARGUS" title="Salute di ARGUS"><i></i><span id="salT">ARGUS</span></button><button class="chip" id="briefBtn" type="button" aria-label="Briefing a voce" title="Briefing: cosa conta oggi">☀️<span> BRIEFING</span></button><button class="chip" id="cervBtn" type="button" aria-label="Apri il secondo cervello" title="Secondo cervello">🧠</button><button class="chip" id="stazBtn" type="button" aria-pressed="false">SEMPRE ATTIVO</button><button class="chip" id="voceBtn" type="button" aria-pressed="true">VOCE ON</button><button class="chip" id="gestiBtn" type="button" aria-pressed="false" aria-label="Comandi con i gesti">GESTI</button><button class="chip" id="wdgBtn" type="button" aria-label="Mostra o nascondi i widget" aria-pressed="true">WIDGET<span class="n" id="wdgN" hidden></span></button><button class="chip" id="cfgBtn" type="button" aria-label="Impostazioni di collegamento">⚙</button></div>
+      <div class="topbtns"><button class="chip sal" id="salBtn" type="button" aria-label="Salute di ARGUS" title="Salute di ARGUS"><i></i><span id="salT">ARGUS</span></button><button class="chip" id="briefBtn" type="button" aria-label="Briefing a voce" title="Briefing: cosa conta oggi">☀️<span> BRIEFING</span></button><button class="chip" id="cervBtn" type="button" aria-label="Apri il secondo cervello" title="Secondo cervello">🧠</button><button class="chip" id="stazBtn" type="button" aria-pressed="false">SEMPRE ATTIVO</button><button class="chip" id="voceBtn" type="button" aria-pressed="true">VOCE ON</button><button class="chip" id="gestiBtn" type="button" aria-pressed="false" aria-label="Comandi con i gesti">GESTI</button><button class="chip" id="wdgBtn" type="button" aria-label="Mostra o nascondi i widget" aria-pressed="true">WIDGET<span class="n" id="wdgN" hidden></span></button><button class="chip" id="risBtn" type="button" aria-label="Risultati di ARGUS: video, siti, documenti">RISULTATI<span class="n" id="risN" hidden></span></button><button class="chip" id="cfgBtn" type="button" aria-label="Impostazioni di collegamento">⚙</button></div>
     </div>
   </div>
 
@@ -445,6 +458,15 @@ body::before,body::after{display:none!important}
 <div id="cervelloOv" hidden role="dialog" aria-label="Secondo cervello"><iframe id="cervelloF" title="Secondo cervello di ARGUS" allow="clipboard-write"></iframe></div>
 <div id="quartierOv" hidden role="dialog" aria-label="Quartier generale"><iframe id="quartierF" title="Quartier generale della squadra di ARGUS"></iframe></div>
 
+<div class="ov" id="risOv" hidden role="dialog" aria-label="Risultati di ARGUS">
+  <div class="box risBox">
+    <h2>RISULTATI</h2>
+    <p>Tutto quello che ARGUS ha consegnato negli ultimi giorni: si apre in una nuova finestra.</p>
+    <div class="risFiltri" id="risFiltri"></div>
+    <div class="risLista" id="risLista"><p class="risVuoto">Carico…</p></div>
+    <button type="button" class="chip" id="risChiudi">CHIUDI</button>
+  </div>
+</div>
 <div class="ov" id="ov" hidden>
   <form class="box" id="cfgForm">
     <h2>COLLEGA ARGUS</h2>
@@ -1726,6 +1748,28 @@ body::before,body::after{display:none!important}
   function apriCfg(){$('cUrl').value=CFG.url||'';$('cCod').value=CFG.codice||'';$('cMsg').textContent='';$('ov').hidden=false;}
   $('cfgBtn').onclick=apriCfg;
   $('cChiudi').onclick=function(){$('ov').hidden=true;};
+  /* ===== fase 188: RISULTATI (video, siti, documenti…): sul PC e sul telefono, non solo su Telegram ===== */
+  var RIS={dati:[],filtro:'tutti',visto:0};
+  try{RIS.visto=Number(localStorage.getItem('argus_ris_visto'))||0;}catch(e){}
+  var RIS_ICONE={video:'🎬',sito:'🌐','sito al volo':'🌐','modifica sito':'🛠',app:'📱',documento:'📄',presentazione:'🎞',powerpoint:'📊',immagine:'🎨','post social':'📣',file:'📎'};
+  function risNomeLink(u){try{var h=new URL(u).hostname.replace(/^www\./,'');if(/drive\.google|docs\.google/.test(h))return 'APRI';return h.toUpperCase();}catch(e){return 'APRI';}}
+  function risDisegna(){
+    var tipi=['tutti'];RIS.dati.forEach(function(x){if(tipi.indexOf(x.tipo)<0)tipi.push(x.tipo);});
+    $('risFiltri').innerHTML=tipi.length>2?tipi.map(function(t){return '<button type="button" class="chip" data-t="'+escH(t)+'" aria-pressed="'+(RIS.filtro===t?'true':'false')+'">'+escH(t.toUpperCase())+'</button>';}).join(''):'';
+    Array.prototype.forEach.call($('risFiltri').querySelectorAll('button'),function(b){b.onclick=function(){RIS.filtro=b.getAttribute('data-t');risDisegna();};});
+    var l=RIS.dati.filter(function(x){return RIS.filtro==='tutti'||x.tipo===RIS.filtro;});
+    if(!l.length){$('risLista').innerHTML='<p class="risVuoto">Ancora niente negli ultimi giorni.</p>';return;}
+    $('risLista').innerHTML=l.map(function(x){var d=new Date(x.quando);
+      return '<div class="risVoce'+(d.getTime()>RIS.visto?' nuova':'')+'"><small>'+(RIS_ICONE[x.tipo]||'•')+' '+escH(String(x.tipo).toUpperCase())+' · '+d.toLocaleString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</small>'+
+        '<b>'+escH(x.titolo)+'</b>'+(x.dettaglio?'<span class="det">'+escH(x.dettaglio)+'</span>':'')+
+        '<div class="lk">'+(x.link||[]).map(function(u){return '<a href="'+escH(u)+'" target="_blank" rel="noopener">'+escH(risNomeLink(u))+' ↗</a>';}).join('')+'</div></div>';}).join('');
+  }
+  function risBadge(){var n=RIS.dati.filter(function(x){return new Date(x.quando).getTime()>RIS.visto;}).length;$('risN').hidden=!n;$('risN').textContent=n>9?'9+':String(n);}
+  function risCarica(){if(!CFG.url)return Promise.resolve();return api({azione:'risultati',giorni:7}).then(function(j){if(j&&j.risultati){RIS.dati=j.risultati;risBadge();if(!$('risOv').hidden)risDisegna();}}).catch(function(){});}
+  $('risBtn').onclick=function(){$('risOv').hidden=false;risDisegna();risCarica().then(function(){RIS.visto=Date.now();try{localStorage.setItem('argus_ris_visto',String(RIS.visto));}catch(e){}risBadge();});};
+  $('risChiudi').onclick=function(){$('risOv').hidden=true;risDisegna();};
+  setTimeout(risCarica,4000);setInterval(function(){if(document.visibilityState==='visible')risCarica();},120000);
+
   $('cfgForm').addEventListener('submit',function(ev){
     ev.preventDefault();
     var nuovo={url:$('cUrl').value.trim(),codice:$('cCod').value.trim()};
