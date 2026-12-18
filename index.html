@@ -979,14 +979,26 @@ body::before,body::after{display:none!important}
   }
   function messaggioLive(m){
     if(m.setupComplete){LIVE.pronto=true;LIVE.ultimo=Date.now();setStato('ascolto');hint.textContent='Parli pure, la ascolto. (dica «grazie, basta così» per chiudere)';if(typeof logReg==='function')logReg('Live: collegato ('+LIVE.modello+', '+((Date.now()-LIVE.inizio)/1000).toFixed(1)+' s)');return;}
-    if(m.toolCall&&m.toolCall.functionCalls){m.toolCall.functionCalls.forEach(strumentoLive);return;}
+    if(m.toolCall&&m.toolCall.functionCalls){LIVE.ultChiamata=Date.now();m.toolCall.functionCalls.forEach(strumentoLive);return;}
     if(m.goAway){if(typeof logReg==='function')logReg('Live: il server chiude tra poco');return;}
     var c=m.serverContent;if(!c)return;
     if(c.interrupted){zittisciLive();chiudiTurno();setStato('ascolto');}
     if(c.inputTranscription&&c.inputTranscription.text){LIVE.ultimo=Date.now();if(LIVE.jvTxt)chiudiTurno();righeLive('tu',c.inputTranscription.text);kick=1;}
     if(c.outputTranscription&&c.outputTranscription.text)righeLive('jv',c.outputTranscription.text);
     if(c.modelTurn&&c.modelTurn.parts)c.modelTurn.parts.forEach(function(p){if(p.inlineData&&p.inlineData.data)suonaPcm(p.inlineData.data);});
-    if(c.turnComplete){chiudiTurno();LIVE.ultimo=Date.now();}
+    if(c.turnComplete){var tuT=LIVE.tuTxt.trim(),jvT=LIVE.jvTxt.trim(),t0=Date.now();chiudiTurno();LIVE.ultimo=Date.now();
+      // fase 197: la voce dice «Un attimo» ma non chiama argus → passo io la richiesta al cervello
+      if(tuT&&tuT.length>8&&jvT&&jvT.length<80&&/^(un attimo|un momento|attimo|controllo|verifico|guardo|subito|ci penso|me ne occupo|procedo|mi metto|lo faccio|faccio subito|lo preparo|preparo)/i.test(jvT)&&!(LIVE.ultChiamata>t0-15000))
+        setTimeout(function(){if(LIVE.attivo&&!(LIVE.ultChiamata>t0))ripescaLive(tuT);},3500);}
+  }
+  function ripescaLive(testo){
+    LIVE.ultChiamata=Date.now();LIVE.inAttesa++;setStato('pensa','Ci penso…');
+    if(typeof logReg==='function')logReg('Live → argus (ripresa automatica): '+String(testo).slice(0,160));
+    api({azione:'chiedi',testo:String(testo),voce:true,live:true}).then(function(j){
+      LIVE.inAttesa--;LIVE.ultimo=Date.now();if(j.link&&j.link.length)mostraLink(j.link);
+      mandaLive({clientContent:{turns:[{role:'user',parts:[{text:'[Risposta di ARGUS alla richiesta «'+testo+'»: '+String(j.risposta||'fatto').slice(0,1500)+'] Riferiscila a voce, breve, con parole tue.'}]}],turnComplete:true}});
+      setTimeout(rinfrescaWidget,1500,true);
+    },function(e){LIVE.inAttesa--;mandaLive({clientContent:{turns:[{role:'user',parts:[{text:'[ARGUS non è raggiungibile adesso: dillo brevemente e suggerisci di riprovare o di scriverlo su Telegram.]'}]}],turnComplete:true}});});
   }
   function avviaLive(){
     if(LIVE.attivo)return;
