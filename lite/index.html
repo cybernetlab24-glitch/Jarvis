@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>ARGUS Lite</title>
 <style>
 :root{--c:#8b5cf6;--sc:#fff;--bg:#07040f;--p:rgba(34,22,64,.72);--p2:rgba(190,165,255,.24);--t:#f6f2ff;--t2:#c3b8df}
@@ -58,7 +58,7 @@ textarea::placeholder{color:var(--t2)}
 #mic svg{width:25px;height:25px}
 #manda{background:var(--c);border-color:var(--c);color:var(--sc);height:52px;font-weight:700;padding:0 22px}
 footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
-.velo{position:fixed;inset:0;background:rgba(7,4,15,.9);display:grid;place-items:center;padding:20px;overflow:auto;z-index:5}
+.velo{position:fixed;inset:0;background:rgba(7,4,15,.9);display:grid;grid-template-columns:minmax(0,540px);justify-content:center;place-items:center;padding:20px;overflow:auto;z-index:5}
 .velo>div{max-width:540px;width:100%;background:#1e1533;border:1px solid var(--p2);border-radius:22px;padding:26px}
 .velo h2{margin:0 0 10px;font-size:24px}
 .velo ul{padding-left:20px}.velo li{margin-bottom:8px}
@@ -111,6 +111,7 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
     <button data-mod="doposcuola" aria-pressed="false">Doposcuola</button>
     <button data-mod="ricerche" aria-pressed="false">Ricerche</button>
     <button id="voceB" aria-pressed="true">Voce</button>
+    <button id="svegliaB" aria-pressed="false" hidden>Ehi Argo</button>
     <button id="lento" aria-pressed="false">Voce lenta</button>
     <button id="aspetto">Sfera</button>
     <button id="scegliV">Scegli la voce</button>
@@ -161,7 +162,7 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
   <h2>Prima di iniziare</h2>
   <ul><li><b>Sono un'intelligenza artificiale</b>, non una persona. Possiamo parlare di tutto quello che ti piace, ma non prendo il posto dei tuoi amici veri. E posso sbagliare.</li>
   <li><b>Papà può leggere</b> quello che ci diciamo e i brani che salvi nel quaderno, riceve una copia dei disegni e un avviso se si parla di cose delicate.</li>
-  <li><b>Il microfono si accende solo quando lo tocchi.</b> Quello che dici viene mandato a un servizio che lo trasforma in testo.</li>
+  <li><b>Il microfono registra solo quando lo tocchi o mi chiami.</b> Quello che dici dopo viene mandato a un servizio che lo trasforma in testo. Se accendi il richiamo a voce, il computer resta in ascolto del mio nome: quel suono non esce da qui e non si salva.</li>
   <li><b>Non dirmi e non scrivermi</b> cognome, indirizzo, scuola, numeri di telefono o password.</li>
   <li><b>I compiti li fai tu</b>: io ti spiego, ti faccio domande e ti aiuto a trovare gli errori.</li></ul>
   <button id="ok" class="pr">Ho capito, iniziamo</button>
@@ -170,7 +171,14 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
   <h2 id="vT">La voce del computer</h2>
   <label>Voce<select id="voceS"></select></label>
   <p class="nota" id="voceN">Se ne vuoi altre: Preferenze di Sistema, Accessibilità, Contenuto letto, Voce di sistema, Personalizza. Poi chiudi e riapri il browser.</p>
-  <button id="provaV">Prova la voce</button><button id="chiudiV" class="pr">Fatto</button>
+  <button id="provaV">Prova la voce</button><button id="svegliaI" hidden>Richiamo a voce</button><button id="chiudiV" class="pr">Fatto</button>
+</div></div>
+<div class="velo" id="svegliaP" hidden><div role="dialog" aria-modal="true" aria-labelledby="sveH">
+  <h2 id="sveH">Ehi Argo</h2><p id="sveT" role="status" style="min-height:104px;font-size:19px"></p>
+  <button id="sveB" class="pr"></button>
+  <label class="nota" style="display:block;margin-top:14px">Quanto devo essere attenta<select id="sveS"><option value="facile">Ti sento più facilmente</option><option value="normale">Normale</option><option value="severa">Più severa: meno falsi allarmi</option></select></label>
+  <p class="nota">Ti sento solo se questa finestra è aperta, anche dietro alle altre, e il computer è acceso.</p>
+  <button id="sveL">Dimentica il richiamo</button><button id="sveC">Chiudi</button>
 </div></div>
 <div id="studio" role="dialog" aria-modal="true" aria-label="Il mio studio" hidden><div>
   <div class="barra"><input id="sTitolo" maxlength="80" placeholder="Titolo del brano" aria-label="Titolo del brano"><button id="sSuona">Suona tutto</button><button id="sArgo">Chiedi ad Argo</button><button id="sChiudi">Chiudi</button></div>
@@ -247,8 +255,8 @@ function leggiVoce(t,b){var era=b&&bottone===b;zitta();if(era||!voci.length)retu
 
 /* ---------- stato e messaggi ---------- */
 var fase='',livello=0;
-var DETTO={'':'Pronta',collego:'Mi collego…',ascolto:'Ti ascolto…',trascrivo:'Un attimo, scrivo quello che hai detto…',pensa:'Ci penso…',disegno:'Penso al disegno e lo preparo…',cerco:'Cerco nelle fonti…',parla:'Ti rispondo'};
-function setFase(f){fase=f;$('stato').textContent=DETTO[f];if(f!=='ascolto')livello=0;if(fermo&&typeof disegna==='function')disegna()}
+var attesa1='',DETTO={'':'Pronta',collego:'Mi collego…',ascolto:'Ti ascolto…',trascrivo:'Un attimo, scrivo quello che hai detto…',pensa:'Ci penso…',disegno:'Penso al disegno e lo preparo…',cerco:'Cerco nelle fonti…',parla:'Ti rispondo'};
+function setFase(f){fase=f;$('stato').textContent=f?DETTO[f]:attesa1||DETTO[''];if(f!=='ascolto')livello=0;if(fermo&&typeof disegna==='function')disegna()}
 function sotto(t,saluto){$('sotto').textContent=t;$('sotto').className=saluto?'saluto':''}
 function mostraDisegno(q){var f=document.createElement('figure'),i=document.createElement('img'),c=document.createElement('figcaption'),b=document.createElement('button');f.className='disegno';
   i.src='data:image/jpeg;base64,'+q.dati;i.alt='Disegno: '+q.titolo;i.width=i.height=1024;c.textContent=q.titolo+' · fatto con l\'intelligenza artificiale · '+(q.rimasti===1?'oggi ne resta 1':'oggi ne restano '+q.rimasti);
@@ -309,15 +317,15 @@ $('testo').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing
 var mic=null,PAUSA=1800,MASSIMO=60000,SENZA_VOCE=8000;
 function annullaMic(){if(mic)chiudiMic(mic);if(fase==='ascolto')setFase('')}
 function chiudiMic(m){m.finito=true;if(mic===m)mic=null;if(m.nodo){m.nodo.onaudioprocess=null;m.nodo.disconnect();m.fonte.disconnect()}
-  if(m.flusso)m.flusso.getTracks().forEach(function(x){x.stop()});if(m.ctx&&m.ctx.state!=='closed')m.ctx.close();
+  if(m.flusso)m.flusso.getTracks().forEach(function(x){x.stop()});if(!m.con&&m.ctx&&m.ctx.state!=='closed')m.ctx.close();
   $('mic').classList.remove('on');$('mic').setAttribute('aria-pressed','false');$('mic').setAttribute('aria-label','Parla al microfono')}
 function erroreMic(e){var n=e&&e.name;sotto(n==='NotAllowedError'||n==='SecurityError'?'Il microfono è bloccato. Consentilo nel browser e in Preferenze di Sistema, Sicurezza e Privacy, Microfono.':
   n==='NotFoundError'?'Non trovo nessun microfono.':'Il microfono non parte. Controlla che non lo stia usando un\'altra app, oppure scrivi.')}
-$('mic').onclick=function(){if(occupata)return;if(mic){if(mic.parlato)inviaMic(mic);else{annullaMic();sotto('')}return}
+function microfono(chiamata){if(occupata)return;if(mic){if(mic.parlato)inviaMic(mic);else{annullaMic();sotto('')}return}
   zitta();if(window.MUSICA)MUSICA.ferma();sblocca();sotto('');var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return sotto('Questo browser non dà accesso al microfono: puoi scrivere.');
-  var m=mic={pezzi:[],campioni:0,forti:0,parlato:false,fondo:.01,ctx:new AC()};
-  $('mic').classList.add('on');$('mic').setAttribute('aria-pressed','true');$('mic').setAttribute('aria-label','Ho finito di parlare');sotto('Consenti il microfono se il browser te lo chiede.');
+  var con=window.SVEGLIA&&SVEGLIA.attiva(),m=mic={pezzi:[],campioni:0,forti:0,parlato:false,fondo:.01,ctx:con?SVEGLIA.flusso():new AC(),con:con,sordo:chiamata?350:0,chiamata:chiamata};
+  $('mic').classList.add('on');$('mic').setAttribute('aria-pressed','true');$('mic').setAttribute('aria-label','Ho finito di parlare');if(con){setFase('ascolto');return sotto(chiamata?'Dimmi! Quando fai una pausa rispondo.':'Parla pure: quando fai una pausa rispondo. Tocca di nuovo per finire.')}sotto('Consenti il microfono se il browser te lo chiede.');
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(fl){
     m.flusso=fl;if(m.finito){fl.getTracks().forEach(function(x){x.stop()});return}
     if(m.ctx.resume)m.ctx.resume();
@@ -325,13 +333,14 @@ $('mic').onclick=function(){if(occupata)return;if(mic){if(mic.parlato)inviaMic(m
     m.nodo.onaudioprocess=function(e){senti(m,e.inputBuffer.getChannelData(0))};
     m.fonte.connect(m.nodo);m.nodo.connect(m.ctx.destination);
     setFase('ascolto');sotto('Parla pure: quando fai una pausa rispondo. Tocca di nuovo per finire.')
-  }).catch(function(e){if(m.finito)return;chiudiMic(m);setFase('');erroreMic(e)})};
+  }).catch(function(e){if(m.finito)return;chiudiMic(m);setFase('');erroreMic(e)})}
+$('mic').onclick=function(){microfono(false)};
 function senti(m,d){if(m.finito)return;m.pezzi.push(new Float32Array(d));m.campioni+=d.length;
   var s=0;for(var i=0;i<d.length;i++)s+=d[i]*d[i];var v=Math.sqrt(s/d.length),ora=m.campioni/m.ctx.sampleRate*1000,forte=v>Math.max(.012,m.fondo*2.5);
-  livello=Math.min(1,v*9);
+  livello=Math.min(1,v*9);if(ora<m.sordo)return;                       // il segnale acustico e la fine del richiamo non sono una domanda
   if(forte){m.forti++;m.ultima=ora;if(m.forti>=2)m.parlato=true}else m.fondo=m.fondo*.9+v*.1;
   if(m.parlato&&ora-m.ultima>PAUSA||m.parlato&&ora>=MASSIMO)inviaMic(m);
-  else if(!m.parlato&&ora>SENZA_VOCE){annullaMic();sotto('Non ti ho sentita. Tocca il microfono e riprova, un po\' più vicino.')}}
+  else if(!m.parlato&&ora>(m.chiamata?6000:SENZA_VOCE)){annullaMic();sotto(m.chiamata?'Sono qui, chiamami quando vuoi.':'Non ti ho sentita. Tocca il microfono e riprova, un po\' più vicino.')}}
 /* WAV a 16 kHz mono: lo leggono tutti e pesa poco */
 function wav(m){var r=m.ctx.sampleRate/16000,tutto=new Float32Array(m.campioni),k=0;m.pezzi.forEach(function(p){tutto.set(p,k);k+=p.length});
   var n=Math.min(Math.floor(tutto.length/r),16000*61),b=new DataView(new ArrayBuffer(44+n*2)),w=function(o,t){for(var i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
@@ -351,13 +360,13 @@ window.addEventListener('pagehide',function(){annullaMic();zitta()});
 /* ---------- colori e avvio ---------- */
 function scritta(c){var n=parseInt(String(c||'#8b5cf6').slice(1),16),l=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}),y=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(y+.05)>(y+.05)/.0555?'#ffffff':'#140b26'}
 function rgb(){var n=parseInt((info.colore||'#8b5cf6').slice(1),16);return[n>>16,n>>8&255,n&255]}
-function vesti(){document.documentElement.style.setProperty('--c',info.colore||'#8b5cf6');document.documentElement.style.setProperty('--sc',scritta(info.colore));$('nome').textContent=info.nome;document.title=info.nome+' · ARGUS Lite';$('mic').hidden=info.microfono!=='sì';$('modI').hidden=!info.immagini;cielo();misura()}
+function vesti(){document.documentElement.style.setProperty('--c',info.colore||'#8b5cf6');document.documentElement.style.setProperty('--sc',scritta(info.colore));$('nome').textContent=info.nome;document.title=info.nome+' · ARGUS Lite';$('mic').hidden=info.microfono!=='sì';$('modI').hidden=!info.immagini;$('svegliaI').hidden=info.sveglia!=='sì'||info.microfono!=='sì'||!window.DecompressionStream;cielo();misura()}
 function chiediLink(m){$('errore').textContent=m||'';$('collega').hidden=false;$('link').focus()}
 function avvia(){if(!leggi('u')||!leggi('c'))return chiediLink();setFase('collego');
-  api({azione:'info'}).then(function(r){setFase('');if(!r.ok)return chiediLink(r.errore);$('collega').hidden=true;info=r;if(!/^#[0-9a-f]{6}$/i.test(info.colore))info.colore='#8b5cf6';vesti();esempio();saluta();if(leggi('patto')!=='4'){$('patto').hidden=false;$('ok').focus()}else $('testo').focus()},
+  api({azione:'info'}).then(function(r){setFase('');if(!r.ok)return chiediLink(r.errore);$('collega').hidden=true;info=r;if(!/^#[0-9a-f]{6}$/i.test(info.colore))info.colore='#8b5cf6';vesti();esempio();saluta();if(window.SVEGLIA&&leggi('patto')==='5')SVEGLIA.collega(info);if(leggi('patto')!=='5'){$('patto').hidden=false;$('ok').focus()}else $('testo').focus()},
     function(){setFase('');chiediLink('Non riesco a collegarmi. Controlla internet e riprova.')})}
 $('vai').onclick=function(){var v=$('link').value.trim();if(v&&!prendiLink(v)){$('errore').textContent='Il link non è completo: copialo tutto da Telegram.';return}$('link').value='';avvia()};
-$('ok').onclick=function(){salva('patto','4');$('patto').hidden=true;$('testo').focus()};
+$('ok').onclick=function(){salva('patto','5');$('patto').hidden=true;if(window.SVEGLIA)SVEGLIA.collega(info);$('testo').focus()};
 function orologio(){$('ora').textContent=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}orologio();setInterval(orologio,10000);
 
 /* ---------- cielo: disegnato una volta sola, non consuma ---------- */
@@ -430,10 +439,14 @@ if(!fermo)requestAnimationFrame(anima);
 if(TTS){if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',caricaVoci);else speechSynthesis.onvoiceschanged=caricaVoci}
 caricaVoci();segna('lento',lento);segna('voceB',voceOn);segnaAspetto();
 if(location.hash&&prendiLink(location.href))history.replaceState(null,'',location.pathname);
-window.ARGO={api:api,leggi:leggi,salva:salva,zitta:zitta,attivita:function(v){var b=document.querySelector('[data-mod=musica]');if(mod!=='musica')b.click();scegliM(v)}};
+window.ARGO={info:function(){return info.dalle&&leggi('patto')==='5'?info:null},dico:function(t){sotto(t)},attesa:function(t){attesa1=t;if(!fase)$('stato').textContent=t||DETTO['']},
+  libera:function(){return!occupata&&!mic&&!fase&&$('patto').hidden&&$('collega').hidden&&$('voceP').hidden&&$('studio').hidden},
+  registra:function(d,c){if(!mic||!mic.con)return false;senti(mic,d);return true},chiamata:function(){microfono(true)},annulla:function(){if(mic&&mic.con)annullaMic()},
+  api:api,leggi:leggi,salva:salva,zitta:zitta,attivita:function(v){var b=document.querySelector('[data-mod=musica]');if(mod!=='musica')b.click();scegliM(v)}};
 esempio();avvia();
 })();
 </script>
 <script src="musica.js?v=204"></script>
+<script src="sveglia.js?v=206"></script>
 </body>
 </html>
