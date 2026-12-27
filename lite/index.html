@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Assistente di studio</title>
+<style>
+:root{--c:#8b5cf6;--bg:#120c20;--p:#1e1533;--p2:#2a1e47;--t:#f4f0ff;--t2:#c0b4dc}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--p2);background:var(--p);border-radius:12px;padding:8px 14px}
+button:hover{border-color:var(--c)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+button.on{background:var(--c);border-color:var(--c);color:var(--sc,#fff)}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+header canvas{width:56px;height:56px;flex:none}
+header h1{font-size:20px;margin:0;line-height:1.2}
+header p{margin:0;font-size:14px;color:var(--t2)}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#att{display:flex;gap:8px;flex-wrap:wrap;padding:4px 18px 8px;max-width:860px;width:100%;margin:0 auto}
+#att button{font-size:15px;padding:6px 12px}
+main{flex:1;overflow-y:auto;padding:10px 18px;min-height:0}
+#chat{max-width:824px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.m{max-width:88%;padding:12px 16px;border-radius:16px;overflow-wrap:anywhere}
+.m p{margin:0 0 8px}.m p:last-child{margin:0}.m ul{margin:4px 0 8px;padding-left:22px}
+.lei{align-self:flex-end;background:var(--c);color:var(--sc,#fff);white-space:pre-wrap}
+.ai{align-self:flex-start;background:var(--p)}
+.ai.del{background:#2c2440;border:2px solid #f0abfc}
+.ai button{font-size:14px;padding:4px 10px;margin-top:8px}
+.fonti{margin-top:10px;padding-top:8px;border-top:1px solid var(--p2);font-size:15px}
+.fonti a{color:#d6c6ff}
+.mappa{margin-top:12px;overflow-x:auto}
+.mappa svg{display:block;min-width:560px;width:100%;height:auto}
+#scrivi{padding:10px 18px 6px;max-width:860px;width:100%;margin:0 auto;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:none;background:var(--p);border:1px solid var(--p2);border-radius:14px;padding:11px 14px;min-height:50px;max-height:180px}
+textarea::placeholder{color:var(--t2)}
+#manda{background:var(--c);border-color:var(--c);color:var(--sc,#fff);height:50px;font-weight:600}
+footer{text-align:center;font-size:14px;color:var(--t2);padding:2px 18px 10px}
+.velo{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto;z-index:5}
+.velo>div{max-width:520px;background:var(--p);border-radius:20px;padding:26px}
+.velo h2{margin:0 0 10px;font-size:24px}
+.velo ul{padding-left:20px}.velo li{margin-bottom:8px}
+.velo input{width:100%;background:var(--bg);border:1px solid var(--p2);border-radius:10px;padding:10px;margin:4px 0 12px}
+.velo button{background:var(--c);border-color:var(--c);color:var(--sc,#fff);font-weight:600;width:100%;padding:12px}
+.err{color:#ffb4c4}
+@media(max-width:640px){nav{margin-left:0}.m{max-width:96%}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="globo" width="112" height="112" aria-hidden="true"></canvas>
+  <div><h1 id="nome">Argo</h1><p id="stato" role="status">Pronta</p></div>
+  <nav aria-label="Sezioni">
+    <button data-mod="doposcuola" class="on" aria-pressed="true">Doposcuola</button>
+    <button data-mod="ricerche" aria-pressed="false">Ricerche</button>
+    <button id="lento" aria-pressed="false">Voce lenta</button>
+    <button id="nuova">Nuova conversazione</button>
+  </nav>
+</header>
+<div id="att" role="group" aria-label="Cosa facciamo">
+  <button data-att="" class="on" aria-pressed="true">Spiegami</button>
+  <button data-att="esercizi" aria-pressed="false">Dammi esercizi</button>
+  <button data-att="interroga" aria-pressed="false">Interrogami</button>
+  <button data-att="mappa" aria-pressed="false">Fai una mappa</button>
+  <button data-att="correggi" aria-pressed="false">Controlla il mio testo</button>
+</div>
+<main id="scorri"><div id="chat" aria-live="polite"></div></main>
+<form id="scrivi"><textarea id="testo" rows="1" maxlength="4000" aria-label="Scrivi qui"></textarea><button id="manda">Invia</button></form>
+<footer>Sono un'intelligenza artificiale e posso sbagliare. Papà può leggere le nostre conversazioni.</footer>
+
+<div class="velo" id="collega" hidden><div>
+  <h2>Colleghiamoci</h2><p>Questa parte la fa papà: basta aprire il link ricevuto su Telegram, oppure incollarlo qui.</p>
+  <label>Link<input id="link" autocomplete="off"></label><p class="err" id="errore" role="alert"></p><button id="vai">Collega</button>
+</div></div>
+<div class="velo" id="patto" hidden><div>
+  <h2>Prima di iniziare</h2>
+  <ul><li><b>Sono un'intelligenza artificiale</b>, non una persona. Posso sbagliare: se qualcosa non ti torna, controlliamo insieme.</li>
+  <li><b>Papà può leggere</b> quello che ci scriviamo e riceve un avviso se si parla di cose delicate.</li>
+  <li><b>Non scrivermi</b> cognome, indirizzo, scuola, numeri di telefono o password.</li>
+  <li><b>I compiti li fai tu</b>: io ti spiego, ti faccio domande e ti aiuto a trovare gli errori.</li></ul>
+  <button id="ok">Ho capito, iniziamo</button>
+</div></div>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},mem={};
+function leggi(k){try{return localStorage.getItem('lite_'+k)}catch(e){return mem[k]||null}}
+function salva(k,v){mem[k]=v;try{localStorage.setItem('lite_'+k,v)}catch(e){}}
+var mod='doposcuola',att='',conv='',occupata=false,info={nome:'Argo'},lento=leggi('lento')==='1';
+var URL_OK=/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+
+function prendiLink(s){var h=String(s).split('#')[1];if(!h)return false;var p=new URLSearchParams(h),u=p.get('u'),c=p.get('c');if(!u||!c||!URL_OK.test(u))return false;salva('u',u);salva('c',c);return true}
+function api(d){d.codice=leggi('c');var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},120000);
+  return fetch(leggi('u'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:ctl.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
+function nuovaConv(){conv=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.floor(Math.random()*1e9)}
+
+/* testo sicuro: si costruiscono nodi, mai HTML dalla risposta */
+function conGrassetto(el,s){s.split(/(\*\*[^*]+\*\*)/).forEach(function(p){if(/^\*\*[^*]+\*\*$/.test(p)){var b=document.createElement('strong');b.textContent=p.slice(2,-2);el.appendChild(b)}else if(p)el.appendChild(document.createTextNode(p))})}
+function pulisci(s){return s.replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,'$1').replace(/^#+\s*/gm,'')}
+function impagina(el,s){var ul=null;pulisci(s).split('\n').forEach(function(r){var m=r.match(/^\s*[-*•]\s+(.*)/);
+  if(m){if(!ul){ul=document.createElement('ul');el.appendChild(ul)}var li=document.createElement('li');conGrassetto(li,m[1]);ul.appendChild(li);return}
+  ul=null;if(!r.trim())return;var p=document.createElement('p');conGrassetto(p,r);el.appendChild(p)})}
+
+var NS='http://www.w3.org/2000/svg';
+function s(n,a,t){var e=document.createElementNS(NS,n);Object.keys(a).forEach(function(k){e.setAttribute(k,a[k])});if(t!==undefined)e.textContent=t;return e}
+function aCapo(t,n){var r=[''];String(t).split(/\s+/).forEach(function(w){var u=r.length-1;if((r[u]+' '+w).trim().length>n&&r[u])r.push(w);else r[u]=(r[u]+' '+w).trim()});return r}
+function righe(g,l,x,y,a){l.forEach(function(t,i){var o={x:x,y:y+i*20};Object.keys(a).forEach(function(k){o[k]=a[k]});g.appendChild(s('text',o,t))})}
+function disegnaMappa(m){
+  var y=20,rami=m.rami.map(function(r){var nome=aCapo(r.nome,20),voci=(r.voci||[]).map(function(v){return aCapo(v,38)}),h=0;voci.forEach(function(v){h+=v.length*20+8});
+    h=Math.max(h,nome.length*20+16,44);var o={nome:nome,voci:voci,y:y,h:h};y+=h+18;return o}),H=y+2,tit=aCapo(m.titolo,15),cy=H/2;
+  var g=s('svg',{viewBox:'0 0 760 '+H,role:'img','aria-label':'Mappa: '+m.titolo,'font-size':'15',fill:'#f4f0ff'});
+  rami.forEach(function(r){var c=r.y+r.h/2;g.appendChild(s('path',{d:'M165 '+cy+' C205 '+cy+' 200 '+c+' 236 '+c,fill:'none',stroke:info.colore||'#8b5cf6','stroke-width':3}))});
+  var th=tit.length*20+20;g.appendChild(s('rect',{x:8,y:cy-th/2,width:157,height:th,rx:14,fill:info.colore||'#8b5cf6'}));
+  righe(g,tit,86,cy-th/2+25,{'text-anchor':'middle','font-weight':700,fill:scritta(info.colore)});
+  rami.forEach(function(r){var c=r.y+r.h/2,h=r.nome.length*20+14;g.appendChild(s('rect',{x:236,y:c-h/2,width:186,height:h,rx:12,fill:'#3b2b63'}));
+    righe(g,r.nome,329,c-h/2+22,{'text-anchor':'middle','font-weight':600});
+    var tot=0;r.voci.forEach(function(v){tot+=v.length*20+8});var yy=c-tot/2+18;
+    r.voci.forEach(function(v){g.appendChild(s('circle',{cx:440,cy:yy-5,r:3.5,fill:'#c0b4dc'}));righe(g,v,452,yy,{});yy+=v.length*20+8})});
+  var d=document.createElement('div');d.className='mappa';d.appendChild(g);return d}
+
+/* lettura ad alta voce con la voce italiana del computer: il testo non esce dal Mac per essere letto */
+var voci=[],bottone=null;
+function caricaVoci(){voci=('speechSynthesis' in window)?speechSynthesis.getVoices().filter(function(v){return /^it/i.test(v.lang)&&v.localService}):[];document.querySelectorAll('.leggi').forEach(function(b){b.hidden=!voci.length})}
+if('speechSynthesis' in window){caricaVoci();if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',caricaVoci)}
+function zitta(){if('speechSynthesis' in window)speechSynthesis.cancel();if(bottone){bottone.textContent='Leggi ad alta voce';bottone=null}}
+function leggiVoce(t,b){var era=bottone===b;zitta();if(era)return;bottone=b;b.textContent='Ferma la voce';
+  var pezzi=pulisci(t).replace(/\*\*/g,'').match(/[^.!?\n]+[.!?]*/g)||[];
+  pezzi=pezzi.filter(function(p){return p.trim()});
+  pezzi.forEach(function(p,i){var u=new SpeechSynthesisUtterance(p.trim());u.lang='it-IT';u.voice=voci[0];u.rate=lento?.75:1;if(i===pezzi.length-1)u.onend=function(){if(bottone===b)zitta()};speechSynthesis.speak(u)})}
+
+function mostra(chi,testo,x){x=x||{};var d=document.createElement('div');d.className='m '+chi+(x.delicato?' del':'');
+  if(chi==='lei')d.textContent=testo;else{impagina(d,testo);
+    if(x.mappa)d.appendChild(disegnaMappa(x.mappa));
+    if(x.fonti&&x.fonti.length){var f=document.createElement('div');f.className='fonti';f.appendChild(document.createTextNode('Fonti da controllare'));var ul=document.createElement('ul');
+      x.fonti.forEach(function(q){if(!/^https?:\/\//.test(q.url))return;var li=document.createElement('li'),a=document.createElement('a');a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=q.titolo;li.appendChild(a);ul.appendChild(li)});f.appendChild(ul);d.appendChild(f)}
+    var b=document.createElement('button');b.type='button';b.className='leggi';b.textContent='Leggi ad alta voce';b.hidden=!voci.length;b.onclick=function(){leggiVoce(testo,b)};d.appendChild(b)}
+  $('chat').appendChild(d);d.scrollIntoView({block:chi==='lei'?'end':'nearest'})}
+function stato(t){$('stato').textContent=t}
+function esempio(){$('testo').placeholder=mod==='ricerche'?'Cosa devi cercare? Per esempio: come vivevano gli antichi Egizi':
+  {'':'Cosa non ti è chiaro? Per esempio: le frazioni',esercizi:'Su cosa vuoi esercitarti?',interroga:'Su cosa ti interrogo?',mappa:'Di cosa facciamo la mappa?',correggi:'Incolla qui il tuo testo o il tuo esercizio'}[att]}
+function saluta(){$('chat').textContent='';nuovaConv();zitta();mostra('ai',mod==='ricerche'?'Ciao! Sono '+info.nome+', un\'intelligenza artificiale. Dimmi cosa devi cercare: ti do le informazioni con le **fonti**, poi il testo lo scrivi tu con parole tue.':
+  'Ciao! Sono '+info.nome+', un\'intelligenza artificiale che ti aiuta a studiare. Su cosa lavoriamo oggi?')}
+function scegli(sel,b){document.querySelectorAll(sel).forEach(function(x){var o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)})}
+document.querySelectorAll('[data-mod]').forEach(function(b){b.onclick=function(){if(occupata||mod===b.dataset.mod)return;mod=b.dataset.mod;scegli('[data-mod]',b);$('att').hidden=mod==='ricerche';esempio();saluta()}});
+document.querySelectorAll('[data-att]').forEach(function(b){b.onclick=function(){att=b.dataset.att;scegli('[data-att]',b);esempio();$('testo').focus()}});
+$('nuova').onclick=function(){if(!occupata){saluta();$('testo').focus()}};
+function segnaLento(){$('lento').classList.toggle('on',lento);$('lento').setAttribute('aria-pressed',lento)}
+$('lento').onclick=function(){lento=!lento;salva('lento',lento?'1':'0');segnaLento()};
+
+$('scrivi').onsubmit=function(e){e.preventDefault();var t=$('testo').value.trim();if(!t||occupata)return;
+  occupata=true;$('manda').disabled=true;zitta();mostra('lei',t);$('testo').value='';alto();stato(mod==='ricerche'?'Cerco nelle fonti…':'Ci penso…');
+  var fine=function(){occupata=false;$('manda').disabled=false;stato('Pronta');$('testo').focus()};
+  api({azione:'chiedi',testo:t,modulo:mod,attivita:mod==='doposcuola'?att:'',conversazione:conv}).then(function(r){
+    if(r.ok)mostra('ai',r.risposta,r);else if(r.codice_errato)chiediLink('Il codice è cambiato: chiedi a papà il link nuovo.');else{mostra('ai',r.errore||'Qualcosa non ha funzionato. Riprova.');$('testo').value=t}
+    fine()},function(){mostra('ai','Non riesco a collegarmi. Controlla internet e riprova.');$('testo').value=t;fine()})};
+function alto(){var a=$('testo');a.style.height='auto';a.style.height=Math.min(a.scrollHeight+2,180)+'px'}
+$('testo').oninput=alto;
+$('testo').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('scrivi').requestSubmit?$('scrivi').requestSubmit():$('manda').click()}};
+
+/* scritte leggibili su qualsiasi colore scelto */
+function scritta(c){var n=parseInt(String(c||'#8b5cf6').slice(1),16),l=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}),y=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(y+.05)>(y+.05)/.0555?'#ffffff':'#140b26'}
+function vesti(){document.documentElement.style.setProperty('--c',info.colore||'#8b5cf6');document.documentElement.style.setProperty('--sc',scritta(info.colore));$('nome').textContent=info.nome;document.title=info.nome+' · studio'}
+function chiediLink(m){$('errore').textContent=m||'';$('collega').hidden=false;$('link').focus()}
+function avvia(){if(!leggi('u')||!leggi('c'))return chiediLink();stato('Mi collego…');
+  api({azione:'info'}).then(function(r){if(!r.ok)return chiediLink(r.errore);$('collega').hidden=true;info=r;if(!/^#[0-9a-f]{6}$/i.test(info.colore))info.colore='#8b5cf6';vesti();esempio();saluta();stato('Pronta');if(leggi('patto')!=='1'){$('patto').hidden=false;$('ok').focus()}else $('testo').focus()},
+    function(){chiediLink('Non riesco a collegarmi. Controlla internet e riprova.')})}
+$('vai').onclick=function(){var v=$('link').value.trim();if(v&&!prendiLink(v)){$('errore').textContent='Il link non è completo: copialo tutto da Telegram.';return}$('link').value='';avvia()};
+$('ok').onclick=function(){salva('patto','1');$('patto').hidden=true;$('testo').focus()};
+
+/* globo leggero: pochi punti, 20 fotogrammi al secondo, fermo se la finestra è nascosta o se si preferiscono meno animazioni */
+var cv=$('globo'),cx=cv.getContext('2d'),punti=[],ang=0,fermo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+for(var i=0;i<130;i++){var y0=1-2*(i+.5)/130,r0=Math.sqrt(1-y0*y0),a0=i*2.39996;punti.push([Math.cos(a0)*r0,y0,Math.sin(a0)*r0])}
+function globo(){cx.clearRect(0,0,112,112);cx.fillStyle=info.colore||'#8b5cf6';var c=Math.cos(ang),q=Math.sin(ang);punti.forEach(function(p){var x=p[0]*c-p[2]*q,z=p[0]*q+p[2]*c;cx.globalAlpha=.3+.7*(z+1)/2;cx.beginPath();cx.arc(56+x*48,56+p[1]*48,1.2+(z+1),0,7);cx.fill()})}
+globo();if(!fermo)setInterval(function(){if(document.hidden)return;ang+=occupata?.12:.025;globo()},50);
+
+if(location.hash&&prendiLink(location.href))history.replaceState(null,'',location.pathname);
+segnaLento();esempio();avvia();
+})();
+</script>
+</body>
+</html>
