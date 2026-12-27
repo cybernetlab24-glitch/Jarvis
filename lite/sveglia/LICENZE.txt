@@ -1,0 +1,6 @@
+Componenti usati per «Ehi Argo» (tutto gira dentro il computer):
+- ort.js, ort-wasm-simd-threaded.mjs, ort.bin (compresso con gzip): ONNX Runtime Web 1.31.1, Microsoft, licenza MIT. https://github.com/microsoft/onnxruntime
+- emb.onnx: modello «speech_embedding» di Google (Apache 2.0), versione ONNX del progetto openWakeWord v0.5.1.
+- mel.onnx: openWakeWord v0.5.1. https://github.com/dscripka/openWakeWord
+  openWakeWord distribuisce il codice con licenza Apache 2.0 e i suoi modelli con licenza CC BY-NC-SA 4.0: uso personale, NON da vendere ai clienti.
+- banco.bin: impronte di frasi lette dalle voci sintetiche di Windows, create per ARGUS Lite. Nessuna registrazione di persone.
