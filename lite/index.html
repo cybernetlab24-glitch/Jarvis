@@ -43,6 +43,7 @@ body.parlato #scorri{display:block}
 .ai{align-self:flex-start;background:#251842}
 .ai.del{background:#2c2440;border:2px solid #f0abfc}
 .ai button{font-size:14px;padding:4px 12px;margin-top:8px}
+.disegno{margin-top:12px}.disegno img{display:block;width:100%;max-width:min(480px,46vh);height:auto;border-radius:16px}.disegno figcaption{text-align:left;color:var(--t2);padding-top:6px}
 .fonti{margin-top:10px;padding-top:8px;border-top:1px solid var(--p2);font-size:15px}
 .fonti a{color:#d6c6ff}
 .mappa{margin-top:12px;overflow-x:auto}
@@ -106,6 +107,7 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
   <nav aria-label="Sezioni e voce">
     <button data-mod="chiacchiere" class="on" aria-pressed="true">Chiacchiere</button>
     <button data-mod="musica" aria-pressed="false">Musica</button>
+    <button data-mod="immagini" id="modI" aria-pressed="false" hidden>Disegni</button>
     <button data-mod="doposcuola" aria-pressed="false">Doposcuola</button>
     <button data-mod="ricerche" aria-pressed="false">Ricerche</button>
     <button id="voceB" aria-pressed="true">Voce</button>
@@ -137,6 +139,13 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
     <button data-attm="testo" aria-pressed="false">Testo e rap</button>
     <button data-attm="base" aria-pressed="false">Una base</button>
   </div>
+  <div id="attI" class="attiv" role="group" aria-label="Stile del disegno" hidden>
+    <button data-atti="fumetto" aria-pressed="false">Fumetto</button>
+    <button data-atti="acquerello" aria-pressed="false">Acquerello</button>
+    <button data-atti="manga" aria-pressed="false">Manga</button>
+    <button data-atti="pixel" aria-pressed="false">Pixel art</button>
+    <button data-atti="copertina" aria-pressed="false">Copertina di un brano</button>
+  </div>
   <form id="scrivi">
     <button type="button" id="mic" aria-label="Parla al microfono" aria-pressed="false" title="Parla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <textarea id="testo" rows="1" maxlength="4000" aria-label="Scrivi qui"></textarea><button id="manda">Invia</button>
@@ -151,7 +160,7 @@ footer{text-align:center;font-size:14px;color:var(--t2);padding-top:8px}
 <div class="velo" id="patto" hidden><div>
   <h2>Prima di iniziare</h2>
   <ul><li><b>Sono un'intelligenza artificiale</b>, non una persona. Possiamo parlare di tutto quello che ti piace, ma non prendo il posto dei tuoi amici veri. E posso sbagliare.</li>
-  <li><b>Papà può leggere</b> quello che ci diciamo e i brani che salvi nel quaderno, riceve un avviso se si parla di cose delicate.</li>
+  <li><b>Papà può leggere</b> quello che ci diciamo e i brani che salvi nel quaderno, riceve una copia dei disegni e un avviso se si parla di cose delicate.</li>
   <li><b>Il microfono si accende solo quando lo tocchi.</b> Quello che dici viene mandato a un servizio che lo trasforma in testo.</li>
   <li><b>Non dirmi e non scrivermi</b> cognome, indirizzo, scuola, numeri di telefono o password.</li>
   <li><b>I compiti li fai tu</b>: io ti spiego, ti faccio domande e ti aiuto a trovare gli errori.</li></ul>
@@ -188,7 +197,7 @@ var mod='chiacchiere',att='',conv='',occupata=false,info={nome:'Argo'},lento=leg
 var URL_OK=/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
 
 function prendiLink(s){var h=String(s).split('#')[1];if(!h)return false;var p=new URLSearchParams(h),u=p.get('u'),c=p.get('c');if(!u||!c||!URL_OK.test(u))return false;salva('u',u);salva('c',c);return true}
-function api(d){d.codice=leggi('c');var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},120000);
+function api(d,sec){d.codice=leggi('c');var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},(sec||120)*1000);
   return fetch(leggi('u'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:ctl.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
 function nuovaConv(){conv=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.floor(Math.random()*1e9)}
 
@@ -238,12 +247,18 @@ function leggiVoce(t,b){var era=b&&bottone===b;zitta();if(era||!voci.length)retu
 
 /* ---------- stato e messaggi ---------- */
 var fase='',livello=0;
-var DETTO={'':'Pronta',collego:'Mi collego…',ascolto:'Ti ascolto…',trascrivo:'Un attimo, scrivo quello che hai detto…',pensa:'Ci penso…',cerco:'Cerco nelle fonti…',parla:'Ti rispondo'};
+var DETTO={'':'Pronta',collego:'Mi collego…',ascolto:'Ti ascolto…',trascrivo:'Un attimo, scrivo quello che hai detto…',pensa:'Ci penso…',disegno:'Penso al disegno e lo preparo…',cerco:'Cerco nelle fonti…',parla:'Ti rispondo'};
 function setFase(f){fase=f;$('stato').textContent=DETTO[f];if(f!=='ascolto')livello=0;if(fermo&&typeof disegna==='function')disegna()}
 function sotto(t,saluto){$('sotto').textContent=t;$('sotto').className=saluto?'saluto':''}
+function mostraDisegno(q){var f=document.createElement('figure'),i=document.createElement('img'),c=document.createElement('figcaption'),b=document.createElement('button');f.className='disegno';
+  i.src='data:image/jpeg;base64,'+q.dati;i.alt='Disegno: '+q.titolo;i.width=i.height=1024;c.textContent=q.titolo+' · fatto con l\'intelligenza artificiale · '+(q.rimasti===1?'oggi ne resta 1':'oggi ne restano '+q.rimasti);
+  b.type='button';b.textContent='Salva sul computer';b.onclick=function(){var s=atob(q.dati),u=new Uint8Array(s.length);for(var k=0;k<s.length;k++)u[k]=s.charCodeAt(k);
+    var h=URL.createObjectURL(new Blob([u],{type:'image/jpeg'})),a=document.createElement('a');a.href=h;a.download=(q.titolo.replace(/[^\wÀ-ú '-]/g,'').trim()||'Disegno')+'.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(h)},60000)};
+  f.appendChild(i);f.appendChild(c);f.appendChild(b);return f}
 function mostra(chi,testo,x){x=x||{};document.body.classList.add('parlato');var d=document.createElement('div');d.className='m '+chi+(x.delicato?' del':'');
   if(chi==='lei')d.textContent=testo;else{impagina(d,testo);
     if(x.mappa)d.appendChild(disegnaMappa(x.mappa));
+    if(x.disegno&&/^[A-Za-z0-9+\/=]+$/.test(x.disegno.dati))d.appendChild(mostraDisegno(x.disegno));
     if(x.musica&&window.MUSICA)MUSICA.proposta(d,x.musica);
     if(x.fonti&&x.fonti.length){var f=document.createElement('div');f.className='fonti';f.appendChild(document.createTextNode('Fonti da controllare'));var ul=document.createElement('ul');
       x.fonti.forEach(function(q){if(!/^https?:\/\//.test(q.url))return;var li=document.createElement('li'),a=document.createElement('a');a.href=q.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=q.titolo;li.appendChild(a);ul.appendChild(li)});f.appendChild(ul);d.appendChild(f)}
@@ -251,16 +266,18 @@ function mostra(chi,testo,x){x=x||{};document.body.classList.add('parlato');var 
     /* le risposte delicate non si leggono da sole: potrebbe esserci qualcuno vicino */
     if(voceOn&&x.ok&&!x.delicato)leggiVoce(testo,b)}
   $('chat').appendChild(d);d.scrollIntoView({block:chi==='lei'?'end':'nearest'})}
-function esempio(){$('testo').placeholder=mod==='chiacchiere'?'Raccontami qualcosa':mod==='musica'?{'':'Che musica hai in testa?',melodia:'Che atmosfera deve avere la melodia?',accordi:'Che emozione devono dare gli accordi?',testo:'Di cosa parla la canzone?',base:'Che ritmo cerchi?'}[attM]:mod==='ricerche'?'Cosa devi cercare? Per esempio: come vivevano gli antichi Egizi':
+function esempio(){$('testo').placeholder=mod==='chiacchiere'?'Raccontami qualcosa':mod==='immagini'?(attI==='copertina'?'Di che brano è la copertina? Che atmosfera ha?':'Cosa disegniamo? Per esempio: una volpe che suona la batteria'):mod==='musica'?{'':'Che musica hai in testa?',melodia:'Che atmosfera deve avere la melodia?',accordi:'Che emozione devono dare gli accordi?',testo:'Di cosa parla la canzone?',base:'Che ritmo cerchi?'}[attM]:mod==='ricerche'?'Cosa devi cercare? Per esempio: come vivevano gli antichi Egizi':
   {'':'Cosa non ti è chiaro? Per esempio: le frazioni',esercizi:'Su cosa vuoi esercitarti?',interroga:'Su cosa ti interrogo?',mappa:'Di cosa facciamo la mappa?',correggi:'Incolla qui il tuo testo o il tuo esercizio'}[att]}
 function saluta(){$('chat').textContent='';document.body.classList.remove('parlato');nuovaConv();zitta();
-  sotto({chiacchiere:'Ciao! Sono '+info.nome+', la tua intelligenza artificiale. Musica, film, la tua giornata: di cosa parliamo?',musica:'Componiamo qualcosa? Apri il tuo studio, oppure raccontami il brano che hai in mente.',doposcuola:'Su cosa lavoriamo oggi? Ti spiego, ti interrogo o controlliamo insieme.',ricerche:'Dimmi cosa devi cercare: ti do le informazioni con le fonti, poi il testo lo scrivi tu con parole tue.'}[mod],true)}
+  sotto({chiacchiere:'Ciao! Sono '+info.nome+', la tua intelligenza artificiale. Musica, film, la tua giornata: di cosa parliamo?',musica:'Componiamo qualcosa? Apri il tuo studio, oppure raccontami il brano che hai in mente.',immagini:'Raccontami un disegno che hai in mente: soggetto, colori, atmosfera. Persone vere e personaggi famosi no: inventiamone di nuovi!',doposcuola:'Su cosa lavoriamo oggi? Ti spiego, ti interrogo o controlliamo insieme.',ricerche:'Dimmi cosa devi cercare: ti do le informazioni con le fonti, poi il testo lo scrivi tu con parole tue.'}[mod],true)}
 function scegli(sel,b){document.querySelectorAll(sel).forEach(function(x){var o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)})}
-document.querySelectorAll('[data-mod]').forEach(function(b){b.onclick=function(){if(occupata||mod===b.dataset.mod)return;annullaMic();mod=b.dataset.mod;scegli('[data-mod]',b);$('att').hidden=mod!=='doposcuola';$('attM').hidden=mod!=='musica';esempio();saluta()}});
+document.querySelectorAll('[data-mod]').forEach(function(b){b.onclick=function(){if(occupata||mod===b.dataset.mod)return;annullaMic();mod=b.dataset.mod;scegli('[data-mod]',b);$('att').hidden=mod!=='doposcuola';$('attM').hidden=mod!=='musica';$('attI').hidden=mod!=='immagini';esempio();saluta()}});
 document.querySelectorAll('[data-att]').forEach(function(b){b.onclick=function(){att=b.dataset.att;scegli('[data-att]',b);esempio();$('testo').focus()}});
 var attM='';
 function scegliM(v){attM=v;document.querySelectorAll('[data-attm]').forEach(function(x){var o=x.dataset.attm===v;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)});esempio();$('testo').focus()}
 document.querySelectorAll('[data-attm]').forEach(function(b){b.onclick=function(){scegliM(attM===b.dataset.attm?'':b.dataset.attm)}});
+var attI='';
+document.querySelectorAll('[data-atti]').forEach(function(b){b.onclick=function(){attI=attI===b.dataset.atti?'':b.dataset.atti;scegli('[data-atti]',attI?b:null);esempio();$('testo').focus()}});
 $('nuova').onclick=function(){if(!occupata){annullaMic();saluta();$('testo').focus()}};
 function segna(id,o){$(id).classList.toggle('on',o);$(id).setAttribute('aria-pressed',o)}
 $('lento').onclick=function(){lento=!lento;salva('lento',lento?'1':'0');segna('lento',lento)};
@@ -277,10 +294,10 @@ $('aspetto').onclick=function(){sfera=!sfera;salva('aspetto',sfera?'sfera':'glob
 
 /* ---------- domande ---------- */
 function impegna(o){occupata=o;$('manda').disabled=$('mic').disabled=o}
-function chiedi(t){impegna(true);zitta();if(window.MUSICA)MUSICA.ferma();sotto('');mostra('lei',t);setFase(mod==='ricerche'?'cerco':'pensa');
-  api({azione:'chiedi',testo:t,modulo:mod,attivita:mod==='doposcuola'?att:mod==='musica'?attM:'',conversazione:conv,brano:mod==='musica'&&window.MUSICA?MUSICA.brano():undefined}).then(function(r){
+function chiedi(t){impegna(true);zitta();if(window.MUSICA)MUSICA.ferma();sotto('');mostra('lei',t);setFase(mod==='ricerche'?'cerco':mod==='immagini'?'disegno':'pensa');
+  api({azione:'chiedi',testo:t,modulo:mod,attivita:mod==='doposcuola'?att:mod==='musica'?attM:mod==='immagini'?attI:'',conversazione:conv,brano:mod==='musica'&&window.MUSICA?MUSICA.brano():undefined},mod==='immagini'?240:120).then(function(r){
     impegna(false);setFase('');
-    if(r.ok)mostra('ai',r.risposta,r);else if(r.codice_errato)chiediLink('Il codice è cambiato: chiedi a papà il link nuovo.');else{mostra('ai',r.errore||'Qualcosa non ha funzionato. Riprova.');rimetti(t)}
+    if(r.ok)mostra('ai',r.disegno?r.risposta.replace(/\n\n\[Disegno «[\s\S]*\]$/,''):r.risposta,r);else if(r.codice_errato)chiediLink('Il codice è cambiato: chiedi a papà il link nuovo.');else{mostra('ai',r.errore||'Qualcosa non ha funzionato. Riprova.');rimetti(t)}
   },function(){impegna(false);setFase('');mostra('ai','Non riesco a collegarmi. Controlla internet e riprova.');rimetti(t)})}
 function rimetti(t){if(!$('testo').value){$('testo').value=t;alto()}}
 $('scrivi').onsubmit=function(e){e.preventDefault();var t=$('testo').value.trim();if(!t||occupata)return;annullaMic();sblocca();$('testo').value='';alto();chiedi(t);$('testo').focus()};
@@ -334,13 +351,13 @@ window.addEventListener('pagehide',function(){annullaMic();zitta()});
 /* ---------- colori e avvio ---------- */
 function scritta(c){var n=parseInt(String(c||'#8b5cf6').slice(1),16),l=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}),y=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(y+.05)>(y+.05)/.0555?'#ffffff':'#140b26'}
 function rgb(){var n=parseInt((info.colore||'#8b5cf6').slice(1),16);return[n>>16,n>>8&255,n&255]}
-function vesti(){document.documentElement.style.setProperty('--c',info.colore||'#8b5cf6');document.documentElement.style.setProperty('--sc',scritta(info.colore));$('nome').textContent=info.nome;document.title=info.nome+' · ARGUS Lite';$('mic').hidden=info.microfono!=='sì';cielo();misura()}
+function vesti(){document.documentElement.style.setProperty('--c',info.colore||'#8b5cf6');document.documentElement.style.setProperty('--sc',scritta(info.colore));$('nome').textContent=info.nome;document.title=info.nome+' · ARGUS Lite';$('mic').hidden=info.microfono!=='sì';$('modI').hidden=!info.immagini;cielo();misura()}
 function chiediLink(m){$('errore').textContent=m||'';$('collega').hidden=false;$('link').focus()}
 function avvia(){if(!leggi('u')||!leggi('c'))return chiediLink();setFase('collego');
-  api({azione:'info'}).then(function(r){setFase('');if(!r.ok)return chiediLink(r.errore);$('collega').hidden=true;info=r;if(!/^#[0-9a-f]{6}$/i.test(info.colore))info.colore='#8b5cf6';vesti();esempio();saluta();if(leggi('patto')!=='3'){$('patto').hidden=false;$('ok').focus()}else $('testo').focus()},
+  api({azione:'info'}).then(function(r){setFase('');if(!r.ok)return chiediLink(r.errore);$('collega').hidden=true;info=r;if(!/^#[0-9a-f]{6}$/i.test(info.colore))info.colore='#8b5cf6';vesti();esempio();saluta();if(leggi('patto')!=='4'){$('patto').hidden=false;$('ok').focus()}else $('testo').focus()},
     function(){setFase('');chiediLink('Non riesco a collegarmi. Controlla internet e riprova.')})}
 $('vai').onclick=function(){var v=$('link').value.trim();if(v&&!prendiLink(v)){$('errore').textContent='Il link non è completo: copialo tutto da Telegram.';return}$('link').value='';avvia()};
-$('ok').onclick=function(){salva('patto','3');$('patto').hidden=true;$('testo').focus()};
+$('ok').onclick=function(){salva('patto','4');$('patto').hidden=true;$('testo').focus()};
 function orologio(){$('ora').textContent=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}orologio();setInterval(orologio,10000);
 
 /* ---------- cielo: disegnato una volta sola, non consuma ---------- */
@@ -403,7 +420,7 @@ function disegna(){gc.style.visibility=sfera?'hidden':'visible';if(sfera){var k=
 var prima=0,somma=0,conti=0;
 function anima(ora){requestAnimationFrame(anima);if(document.hidden||document.body.classList.contains('instudio')){prima=0;return}var dt=ora-prima;if(dt<passo-4)return;
   if(prima&&dt<1000){somma+=dt;if(++conti===40){if(somma/40>passo*1.6){if(qual>.35){qual*=.7;misura()}else passo=100}somma=conti=0}}
-  prima=ora;dt=Math.min(.1,dt/1000);tempo+=dt;var lavora=fase==='pensa'||fase==='cerco'||fase==='trascrivo',v=fase==='parla'?.35+.25*Math.sin(tempo*9)*Math.sin(tempo*3.7):livello;
+  prima=ora;dt=Math.min(.1,dt/1000);tempo+=dt;var lavora=fase==='pensa'||fase==='cerco'||fase==='disegno'||fase==='trascrivo',v=fase==='parla'?.35+.25*Math.sin(tempo*9)*Math.sin(tempo*3.7):livello;
   forza+=(v-forza)*.3;tinta+=((lavora?1:0)-tinta)*.08;sat.forEach(function(_,i){sat[i]+=dt*(lavora?1.8:fase==='parla'?.9:.35)*(i%2?.8:1)});disegna()}
 preparaGl();cielo();misura();
 var attesa;function rifai(){clearTimeout(attesa);attesa=setTimeout(misura,60)}
